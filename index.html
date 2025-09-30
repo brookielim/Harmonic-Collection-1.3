@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>happiness over the luck</title>
+</head>
+<body>
+  <nav>
+    <a href="#" id="nav-home">home</a> | 
+    <a href="#archive" id="nav-archive">archive</a>
+  </nav>
+
+  <main id="screen-home" aria-live="polite">
+    <h1>happiness over the luck</h1>
+
+    <p>
+      Press the <strong>click</strong> button <br />
+      Each result will automatically be saved in the <em>archive</em>.
+    </p>
+
+    <button id="btn-click" type="button">click</button>
+
+    <section id="result" style="margin-top: 1rem;"></section>
+  </main>
+
+  <main id="screen-archive" hidden>
+    <h1>archive</h1>
+    <div>
+      <button id="btn-clear" type="button">clear all</button>
+    </div>
+
+    <ol id="archive-list" style="margin-top: 1rem;"></ol>
+  </main>
+
+  <script>
+    const TIPS = [
+      "Take a 10-minute walk while listening to your favorite song",
+      "Enjoy a warm bath",
+      "Write down three things you are grateful for",
+      "Sit by a window and look at the sky for 5 minutes",
+      "Drink a glass of water slowly",
+      "Tidy up a small corner of your room",
+      "Take 10 deep breaths",
+      "Send a quick message to a friend",
+      "Do five simple stretches",
+      "Open the window and breathe fresh air",
+      "Turn off alarms and rest your eyes for 3 minutes",
+      "Write down one small goal for tomorrow",
+      "Eat your favorite fruit",
+      "Write down one nice thing you heard today",
+      "Say one kind thing to yourself",
+      "Take a photo during a short walk",
+      "Watch a short video you like",
+      "Read one page of a book",
+      "Drink a cup of warm tea",
+      "Record your mood today with one emoji"
+    ];
+
+    const LS_KEY = 'hol_archive_v1';
+
+    function loadArchive() {
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveArchive(items) {
+      localStorage.setItem(LS_KEY, JSON.stringify(items));
+    }
+
+    function addToArchive(text) {
+      const items = loadArchive();
+      items.unshift({ text, ts: new Date().toISOString() });
+      saveArchive(items);
+    }
+
+    // 날짜만 (YYYY-MM-DD) 포맷으로 보여주는 함수
+    function formatDate(isoString) {
+      return isoString.split("T")[0];
+    }
+
+    function renderHome(latestText) {
+      const $result = document.getElementById('result');
+      $result.innerHTML = latestText
+        ? `<p><strong>Random tip:</strong> ${latestText}</p>`
+        : '';
+    }
+
+    function renderArchive() {
+      const items = loadArchive();
+      const $list = document.getElementById('archive-list');
+      if (items.length === 0) {
+        $list.innerHTML = '<li>No saved tips yet.</li>';
+        return;
+      }
+      $list.innerHTML = items
+        .map(item => `<li><span>${item.text}</span> <small>— ${formatDate(item.ts)}</small></li>`)
+        .join('');
+    }
+
+    function pickRandom() {
+      const idx = Math.floor(Math.random() * TIPS.length);
+      return TIPS[idx];
+    }
+
+    function onClick() {
+      const text = pickRandom();
+      addToArchive(text);
+      renderHome(text);
+    }
+
+    function clearArchive() {
+      if (!confirm('Are you sure you want to clear the archive?')) return;
+      saveArchive([]);
+      renderArchive();
+    }
+
+    function route() {
+      const isArchive = location.hash === '#archive';
+      document.getElementById('screen-home').hidden = isArchive;
+      document.getElementById('screen-archive').hidden = !isArchive;
+      if (isArchive) {
+        renderArchive();
+      }
+    }
+
+    document.getElementById('btn-click').addEventListener('click', onClick);
+    document.getElementById('btn-clear').addEventListener('click', clearArchive);
+
+    window.addEventListener('hashchange', route);
+    route();
+
+    const existing = loadArchive()[0];
+    if (existing) renderHome(existing.text);
+  </script>
+</body>
+</html>
